@@ -1,0 +1,9 @@
+cflags =  -Wall -Wextra -Werror -Wconversion -Wsign-conversion -Wmissing-prototypes -Wstrict-prototypes -pedantic -fsanitize=address -fsanitize=undefined -g  
+
+
+
+rule cc
+  command = gcc $cflags  $in -o $out &&ASAN_OPTIONS=color=always 
+
+build output : cc server.c   
+
