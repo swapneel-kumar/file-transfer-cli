@@ -35,8 +35,8 @@ in_port_t random_port_generator(void) {
   srand((unsigned int)time(NULL));
 
   in_port_t port =
-      (in_port_t)rand() % (max_port_value - max_privelleged_port - 1) +
-      max_privelleged_port + 1;
+      (in_port_t)(rand() % (max_port_value - max_privelleged_port - 1) +
+                  max_privelleged_port + 1);
 
   return port;
 }
