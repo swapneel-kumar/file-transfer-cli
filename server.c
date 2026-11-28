@@ -11,27 +11,32 @@
 #include <time.h>
 #include <unistd.h>
 
-in_port_t max_port_value = 65535;
-in_port_t max_privelleged_port = 1023;
+size_t max_buffer_size = 4096;
 
-int server_init(in_port_t port, int no_of_connections);
+int server_init(int no_of_connections);
 int error_handler(int error_code);
-in_port_t random_port_generator(void);
-int server_data_transfer(int socket);
+int server_data_transfer(int socket, void *filebuffer);
 
 int main(int argc, char *argv[]) {
 
   char *filepath = argv[1];
   char *client_ip = argv[2];
 
-  int fd = server_init(random_port_generator(), 10);
+  int fd = server_init(10);
 
   if (fd < 0) {
     error_handler(fd);
     return EXIT_FAILURE;
   }
 
-  int error_code = server_data_transfer(fd);
+  void *buffer = calloc(max_buffer_size, 1);
+
+  if (buffer == NULL) {
+    error_handler(-errno);
+    return EXIT_FAILURE;
+  }
+
+  int error_code = server_data_transfer(fd, buffer);
 
   if (error_code < 0) {
     error_handler(error_code);
@@ -39,21 +44,11 @@ int main(int argc, char *argv[]) {
   }
 
   close(fd);
+  free(buffer);
   return EXIT_SUCCESS;
 }
 
-in_port_t random_port_generator(void) {
-
-  srand((unsigned int)time(NULL));
-
-  in_port_t port =
-      (in_port_t)(rand() % (max_port_value - max_privelleged_port - 1) +
-                  max_privelleged_port + 1);
-
-  return port;
-}
-
-int server_init(in_port_t port, int no_of_connections) {
+int server_init(int no_of_connections) {
 
   int fd = socket(PF_INET6, SOCK_STREAM, 0);
 
@@ -66,7 +61,7 @@ int server_init(in_port_t port, int no_of_connections) {
   memset(&server_setup, 0, sizeof(server_setup));
 
   server_setup.sin6_addr = in6addr_any;
-  server_setup.sin6_port = port;
+  server_setup.sin6_port = 0;
   server_setup.sin6_family = AF_INET6;
 
   int exit_code =
@@ -85,7 +80,7 @@ int server_init(in_port_t port, int no_of_connections) {
   return fd;
 }
 
-int server_data_transfer(int socket) {
+int server_data_transfer(int socket, void *filebuffer) {
 
   struct sockaddr_in6 client;
 
