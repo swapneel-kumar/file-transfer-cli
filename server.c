@@ -2,8 +2,10 @@
 #include <errno.h>
 #include <error.h>
 #include <netinet/in.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <time.h>
@@ -15,19 +17,29 @@ in_port_t max_privelleged_port = 1023;
 int server_init(in_port_t port, int no_of_connections);
 int error_handler(int error_code);
 in_port_t random_port_generator(void);
+int server_data_transfer(int socket);
 
 int main(int argc, char *argv[]) {
 
   char *filepath = argv[1];
   char *client_ip = argv[2];
 
-  int error_code = server_init(random_port_generator(), 10);
+  int fd = server_init(random_port_generator(), 10);
+
+  if (fd < 0) {
+    error_handler(fd);
+    return EXIT_FAILURE;
+  }
+
+  int error_code = server_data_transfer(fd);
 
   if (error_code < 0) {
     error_handler(error_code);
+    return EXIT_FAILURE;
   }
 
-  close(error_code);
+  close(fd);
+  return EXIT_SUCCESS;
 }
 
 in_port_t random_port_generator(void) {
@@ -71,6 +83,21 @@ int server_init(in_port_t port, int no_of_connections) {
   }
 
   return fd;
+}
+
+int server_data_transfer(int socket) {
+
+  struct sockaddr_in6 client;
+
+  socklen_t client_size = sizeof(client_size);
+
+  int fd = accept(socket, (struct sockaddr *)&client, &client_size);
+
+  if (fd == -1) {
+    return -errno;
+  }
+
+  return 0;
 }
 
 int error_handler(int error_code) {
