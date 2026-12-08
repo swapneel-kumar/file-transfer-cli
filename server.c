@@ -1,14 +1,7 @@
-#include <asm-generic/errno.h>
 #include <errno.h>
-#include <error.h>
 #include <netinet/in.h>
-#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/mman.h>
-#include <sys/socket.h>
-#include <sys/types.h>
-#include <time.h>
 #include <unistd.h>
 
 size_t max_buffer_size = 4096;
@@ -17,35 +10,41 @@ int server_init(int no_of_connections);
 int error_handler(int error_code);
 int server_data_transfer(int socket, void *filebuffer);
 
-int main(int argc, char *argv[]) {
-
-  char *filepath = argv[1];
-  char *client_ip = argv[2];
+int main(void) {
 
   int fd = server_init(10);
 
   if (fd < 0) {
     error_handler(fd);
-    return EXIT_FAILURE;
+    goto freememory1;
   }
 
   void *buffer = calloc(max_buffer_size, 1);
 
   if (buffer == NULL) {
     error_handler(-errno);
-    return EXIT_FAILURE;
+    goto freememory2;
   }
 
   int error_code = server_data_transfer(fd, buffer);
 
   if (error_code < 0) {
     error_handler(error_code);
-    return EXIT_FAILURE;
+    goto freememory2;
   }
 
   close(fd);
   free(buffer);
   return EXIT_SUCCESS;
+
+freememory1:
+  close(fd);
+  return EXIT_FAILURE;
+
+freememory2:
+  close(fd);
+  free(buffer);
+  return EXIT_FAILURE;
 }
 
 int server_init(int no_of_connections) {
@@ -53,7 +52,7 @@ int server_init(int no_of_connections) {
   int fd = socket(PF_INET6, SOCK_STREAM, 0);
 
   if (fd == -1) {
-    return fd;
+    return -errno;
   }
 
   struct sockaddr_in6 server_setup;
