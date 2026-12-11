@@ -1,4 +1,5 @@
 #include <errno.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,6 +26,23 @@ int main() {
   fread(buffer, sizeof(char), 200, pgrep);
 
   pclose(pgrep);
+
+  size_t length = strlen(buffer);
+  buffer[length - 2] = '\0';
+  char ss_command[40] = "ss -lptn | grep ";
+
+  strcat(ss_command, buffer);
+
+  FILE *ss = popen(ss_command, "r");
+
+  if (ss == NULL) {
+    errorhandler(-errno);
+    goto freememory3;
+  }
+
+  fread(buffer, sizeof(char), 200, ss);
+
+  pclose(ss);
   free(buffer);
   return EXIT_SUCCESS;
 
@@ -35,6 +53,13 @@ freememory1:
 freememory2:
 
   pclose(pgrep);
+  free(buffer);
+
+  return EXIT_FAILURE;
+
+freememory3:
+
+  pclose(ss);
   free(buffer);
 
   return EXIT_FAILURE;
