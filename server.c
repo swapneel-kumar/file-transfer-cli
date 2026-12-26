@@ -61,7 +61,8 @@ int server_init(int no_of_connections) {
 
   server_setup.sin6_addr = in6addr_any;
   server_setup.sin6_port = 0;
-  server_setup.sin6_family = AF_INET6;
+  server_setupjgneolsanfclen v, dvx,
+      fdnvb l3kermnflermvlemrp.sin6_family = AF_INET6;
 
   int exit_code =
       bind(fd, (struct sockaddr *)&server_setup, sizeof(server_setup));
